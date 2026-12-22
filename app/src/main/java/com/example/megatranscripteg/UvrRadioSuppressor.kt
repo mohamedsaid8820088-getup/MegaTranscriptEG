@@ -140,7 +140,7 @@ class UvrRadioSuppressor(private val modelPath: String) {
             val sR = -sin120 * diffI; val sI = sin120 * diffR
             real[k + m] = cR + sR; imag[k + m] = cI + sI; real[k + 2 * m] = cR - sR; imag[k + 2 * m] = cI - sI
         }
-        if (inverse) { for (k in 0 until n) { real[k] /= n; imag[k] /= n } }
+        if (inverse) { val invN = 1.0f / n; for (k in 0 until n) { real[k] *= invN; imag[k] *= invN } }
     }
 
     private fun fftPow2(real: FloatArray, imag: FloatArray, inverse: Boolean) {
