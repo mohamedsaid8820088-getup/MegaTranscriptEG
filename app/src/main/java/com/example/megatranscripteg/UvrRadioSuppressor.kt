@@ -18,20 +18,20 @@ class UvrRadioSuppressor(private val modelPath: String) {
     private val window = FloatArray(nFft) { i -> (0.5 * (1.0 - cos(2.0 * PI * i / nFft))).toFloat() }
 
     // تمرير مزدوج: المرة الأولى لعزل الإذاعة، والثانية لفك اشتباك الأصوات البشرية المتداخلة
-    fun dualPassSeparation(input44kStereo: File, output44kMono: File): Boolean {
+    fun dualPassSeparation(input44kStereo: File, output44kMono: File, passes: Int = 1): Boolean {
         val pcmStereo = readWavStereoFloat(input44kStereo) ?: return false
         var left = pcmStereo.first; var right = pcmStereo.second
         val totalSamples = left.size; if (totalSamples == 0) return false
 
         val env = OrtEnvironment.getEnvironment()
         val opts = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(4); setMemoryPatternOptimization(false)
+            setIntraOpNumThreads(2); setMemoryPatternOptimization(false)
         }
         val session = env.createSession(modelPath, opts)
         val inputName = session.inputNames.first()
 
         try {
-            for (pass in 1..2) {
+            for (pass in 1..passes) {
                 val res = runSinglePass(env, session, inputName, left, right)
                 left = res.first; right = res.second
             }
