@@ -8,7 +8,9 @@ import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Button
+import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.appcompat.widget.SwitchCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.arthenica.ffmpegkit.FFmpegKit
@@ -26,10 +28,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvOutput: TextView
     private lateinit var btnPickAudio: Button
     private lateinit var btnProcess: Button
+    private lateinit var progressEngine: ProgressBar
+    private lateinit var tvPistonBoard: TextView
+    private lateinit var swModel1: SwitchCompat
+    private lateinit var swModel2: SwitchCompat
+    private lateinit var swModel3: SwitchCompat
+    private lateinit var swModel4: SwitchCompat
+    private lateinit var swUvr: SwitchCompat
+    private lateinit var swGtcrn: SwitchCompat
+    private lateinit var swDiar: SwitchCompat
+    private var lastMergedSrt: File? = null
     private var selectedAudioPath: String? = null
     private var selectedAudioName: String = "audio"
 
-    private val modelsRoot = File("/storage/emulated/0/Download/Models")
+    private val modelsRoot = File("/storage/emulated/0/Download/models")
     private val factoryRoot = File("/storage/emulated/0/Download/AudioFactory_Pro")
 
     private val uvrModel = File(factoryRoot, "models/UVR-MDX-NET-Voc_FT.onnx")
@@ -41,7 +53,7 @@ class MainActivity : AppCompatActivity() {
     private val pickAudioLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
             selectedAudioName = it.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.') ?: "record"
-            val tempFile = File(cacheDir, "raw_${System.currentTimeMillis()}.tmp")
+            val tempFile = File(cacheDir, "raw_${System.currentTimeMillis()}.m4a")
             contentResolver.openInputStream(it)?.use { input ->
                 FileOutputStream(tempFile).use { output -> input.copyTo(output) }
             }
@@ -56,6 +68,16 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         tvModelsStatus = findViewById(R.id.tvModelsStatus); tvOutput = findViewById(R.id.tvOutput)
         btnPickAudio = findViewById(R.id.btnPickAudio); btnProcess = findViewById(R.id.btnProcess)
+        progressEngine = findViewById(R.id.progressEngine); tvPistonBoard = findViewById(R.id.tvPistonBoard)
+        swModel1 = findViewById(R.id.swModel1); swModel2 = findViewById(R.id.swModel2)
+        swModel3 = findViewById(R.id.swModel3); swModel4 = findViewById(R.id.swModel4)
+        swUvr = findViewById(R.id.swUvr); swGtcrn = findViewById(R.id.swGtcrn); swDiar = findViewById(R.id.swDiar)
+        findViewById<Button>(R.id.btnPreset1).setOnClickListener { swModel1.isChecked=true; swModel2.isChecked=false; swModel3.isChecked=false; swModel4.isChecked=false }
+        findViewById<Button>(R.id.btnPreset2).setOnClickListener { swModel1.isChecked=true; swModel2.isChecked=true; swModel3.isChecked=false; swModel4.isChecked=false }
+        findViewById<Button>(R.id.btnPreset3).setOnClickListener { swModel1.isChecked=true; swModel2.isChecked=true; swModel3.isChecked=true; swModel4.isChecked=false }
+        findViewById<Button>(R.id.btnPreset4).setOnClickListener { swModel1.isChecked=true; swModel2.isChecked=true; swModel3.isChecked=true; swModel4.isChecked=true }
+        findViewById<Button>(R.id.btnViewMergedSrt).setOnClickListener { lastMergedSrt?.let { if(it.exists()) tvOutput.text = it.readText() } }
+        findViewById<Button>(R.id.btnShareResults).setOnClickListener { lastMergedSrt?.let { if(it.exists()) startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type="text/plain"; putExtra(Intent.EXTRA_TEXT, it.readText()) }, "مشاركة")) } }
         checkStoragePermission(); scanAllModels()
         btnPickAudio.setOnClickListener { pickAudioLauncher.launch("*/*") }
         btnProcess.setOnClickListener { runStreamingForensicPipeline() }
@@ -93,7 +115,7 @@ class MainActivity : AppCompatActivity() {
         val whDirs = findModelDirs("whisper").distinctBy { it.canonicalPath }
         tvModelsStatus.text = """
             معمل Tab A7 الهندسي v5.2 (Dual-UVR + GTCRN + 30s/5s):
-            • عزل الإذاعة والتداخل (Dual-UVR): ${if (uvrModel.exists()) "✅" else "❌"} | تنقية الهمس (GTCRN): ${if (gtcrnModel.exists()) "✅" else "❌"}
+            • عزل الإذاعة والتداخل (Dual-UVR): ${if (uvrModel.exists()) "✅" else "❌"} | تنقية الهمس (GTCRN): ${if (swGtcrn.isChecked && gtcrnModel.exists()) "✅" else "❌"}
             • كشف الهمس وفصل المتحدثين: TEN-VAD ${if (tenVadModel.exists()) "✅" else "❌"} | Pyannote+3DSpeaker ${if (speakerEmbModel.exists()) "✅" else "❌"}
             • محرك Lemura GGUF: ${if (lemuraGguf != null) "✅" else "❌"} (Parakeet v0.05: ${if (parakeetBin.exists()) "✅" else "⚠️"})
             • محركات EgypTalk/Conformer: ${egDirs.size} | محركات Whisper: ${whDirs.size}
@@ -114,7 +136,7 @@ class MainActivity : AppCompatActivity() {
 
                 val info = FFprobeKit.getMediaInformation(rawInput).mediaInformation
                 val totalDurationSec = info?.duration?.toDoubleOrNull() ?: 30.0
-                val chunkLenSec = 30.0; val stepSec = 25.0
+                val chunkLenSec = 20.0; val stepSec = 16.0
                 val totalChunks = kotlin.math.ceil(totalDurationSec / stepSec).toInt().coerceAtLeast(1)
 
                 val track1ListFile = File(cacheDir, "t1_list.txt").apply { writeText("") }
@@ -139,7 +161,7 @@ class MainActivity : AppCompatActivity() {
                     val sliceCmd = "-y -ss $offsetSec -t $chunkLenSec -i \"$rawInput\" -vn -ar 44100 -ac 2 -sample_fmt s16 \"${cRaw44k.absolutePath}\""
                     if (!ReturnCode.isSuccess(FFmpegKit.execute(sliceCmd).returnCode) || !cRaw44k.exists()) break
 
-                    val afterUvrFile = if (uvrModel.exists()) {
+                    val afterUvrFile = if (swUvr.isChecked && uvrModel.exists()) {
                         val uvr = UvrRadioSuppressor(uvrModel.absolutePath)
                         if (uvr.dualPassSeparation(cRaw44k, cVoc44k)) cVoc44k else cRaw44k
                     } else cRaw44k
@@ -150,7 +172,7 @@ class MainActivity : AppCompatActivity() {
                     var samples = AudioUtils.readMono16kFloat(cClean16k)
                     if (samples.isEmpty()) break
 
-                    if (gtcrnModel.exists()) {
+                    if (swGtcrn.isChecked && gtcrnModel.exists()) {
                         samples = applyGtcrnDenoiser(gtcrnModel.absolutePath, samples)
                         AudioUtils.writeMono16Bit(cClean16k, samples, 16000)
                     }
@@ -174,13 +196,14 @@ class MainActivity : AppCompatActivity() {
                     val boostedSamples = AudioUtils.readMono16kFloat(cFaint16k)
                     val localWindows = extractSpeakerWindows(samples)
 
-                    if (lemuraGguf != null && parakeetBin.exists()) {
+                    if (swModel1.isChecked && lemuraGguf != null && parakeetBin.exists()) {
                         val f = srtFilesMap.getOrPut("1_Lemura") { File(outDir, "1_Lemura_Arabic_ASR_Lite.srt").apply { writeText("") } }
                         srtCounters["1_Lemura"] = runParakeetLemura(parakeetBin, lemuraGguf, boostedSamples, localWindows, offsetSec.toFloat(), f, srtCounters.getOrDefault("1_Lemura", 1))
                     }
 
                     var mIdx = 2
-                    for (dir in nemoDirs) {
+                    for ((idxNemo, dir) in nemoDirs.withIndex()) {
+                        if ((idxNemo == 0 && !swModel2.isChecked) || (idxNemo >= 1 && !swModel3.isChecked)) continue
                         val onnx = findFirstFile(dir, ".onnx"); val tokens = findFirstFile(dir, "tokens.txt")
                         if (onnx != null && tokens != null) {
                             val key = "${mIdx}_${dir.name.replace(Regex("[^a-zA-Z0-9_-]"), "_")}"
@@ -191,6 +214,7 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     for (dir in whisperDirs) {
+                        if (!swModel4.isChecked) continue
                         val enc = findFirstFile(dir, ".onnx", "encoder"); val dec = findFirstFile(dir, ".onnx", "decoder"); val tokens = findFirstFile(dir, "tokens.txt")
                         if (enc != null && dec != null && tokens != null) {
                             val key = "${mIdx}_${dir.name.replace(Regex("[^a-zA-Z0-9_-]"), "_")}"
@@ -229,7 +253,7 @@ class MainActivity : AppCompatActivity() {
         return try {
             val cfg = OfflineSpeechDenoiserModelConfig(
                 gtcrn = OfflineSpeechDenoiserGtcrnModelConfig(model = modelPath),
-                numThreads = 4, provider = "cpu"
+                numThreads = 2, provider = "cpu"
             )
             val denoiser = OfflineSpeechDenoiser(config = OfflineSpeechDenoiserConfig(model = cfg))
             val res = denoiser.run(samples, 16000); denoiser.release(); res.samples
@@ -237,13 +261,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun extractSpeakerWindows(samples: FloatArray): List<TimeWindow> {
-        if (pyannoteSegModel.exists() && speakerEmbModel.exists()) {
+        if (swDiar.isChecked && pyannoteSegModel.exists() && speakerEmbModel.exists()) {
             try {
                 val cfg = OfflineSpeakerDiarizationConfig(
                     segmentation = OfflineSpeakerSegmentationModelConfig(
-                        pyannote = OfflineSpeakerSegmentationPyannoteModelConfig(model = pyannoteSegModel.absolutePath), numThreads = 4
+                        pyannote = OfflineSpeakerSegmentationPyannoteModelConfig(model = pyannoteSegModel.absolutePath), numThreads = 2
                     ),
-                    embedding = SpeakerEmbeddingExtractorConfig(model = speakerEmbModel.absolutePath, numThreads = 4),
+                    embedding = SpeakerEmbeddingExtractorConfig(model = speakerEmbModel.absolutePath, numThreads = 2),
                     clustering = FastClusteringConfig(numClusters = -1, threshold = 0.65f),
                     minDurationOn = 0.18f, minDurationOff = 0.30f
                 )
@@ -258,7 +282,7 @@ class MainActivity : AppCompatActivity() {
     private fun runParakeetLemura(bin: File, gguf: File, samples: FloatArray, windows: List<TimeWindow>, baseOffsetSec: Float, outFile: File, startIdx: Int): Int {
         var idx = startIdx
         for (w in windows) {
-            if (w.startSec >= 25.0f) continue
+            if (w.startSec >= 16.0f) continue
             val sIdx = maxOf(0, (w.startSec * 16000).toInt()); val eIdx = minOf(samples.size, (w.endSec * 16000).toInt())
             if (eIdx - sIdx < 1600) continue
             val chunkWav = File(cacheDir, "lemura_seg.wav")
@@ -284,12 +308,12 @@ class MainActivity : AppCompatActivity() {
             val recognizer = OfflineRecognizer(
                 config = OfflineRecognizerConfig(
                     featConfig = FeatureConfig(sampleRate = 16000, featureDim = 80),
-                    modelConfig = OfflineModelConfig(nemo = OfflineNemoEncDecCtcModelConfig(model = modelPath), tokens = tokensPath, numThreads = 4),
+                    modelConfig = OfflineModelConfig(nemo = OfflineNemoEncDecCtcModelConfig(model = modelPath), tokens = tokensPath, numThreads = 2),
                     decodingMethod = "greedy_search", blankPenalty = 0.0f
                 )
             )
             for (w in windows) {
-                if (w.startSec >= 25.0f) continue
+                if (w.startSec >= 16.0f) continue
                 val sIdx = maxOf(0, (w.startSec * 16000).toInt()); val eIdx = minOf(samples.size, (w.endSec * 16000).toInt())
                 if (eIdx - sIdx < 1600) continue
                 val stream = recognizer.createStream(); stream.acceptWaveform(samples.copyOfRange(sIdx, eIdx), 16000); recognizer.decode(stream)
@@ -312,13 +336,13 @@ class MainActivity : AppCompatActivity() {
                     featConfig = FeatureConfig(sampleRate = 16000, featureDim = 80),
                     modelConfig = OfflineModelConfig(
                         whisper = OfflineWhisperModelConfig(encoder = encPath, decoder = decPath, language = "ar", task = "transcribe", tailPaddings = 800),
-                        tokens = tokensPath, numThreads = 4
+                        tokens = tokensPath, numThreads = 2
                     ),
                     decodingMethod = "greedy_search"
                 )
             )
             for (w in windows) {
-                if (w.startSec >= 25.0f) continue
+                if (w.startSec >= 16.0f) continue
                 val sIdx = maxOf(0, (w.startSec * 16000).toInt()); val eIdx = minOf(samples.size, (w.endSec * 16000).toInt())
                 if (eIdx - sIdx < 1600) continue
                 val stream = recognizer.createStream(); stream.acceptWaveform(samples.copyOfRange(sIdx, eIdx), 16000); recognizer.decode(stream)
@@ -334,6 +358,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private suspend fun updateLog(msg: String) {
-        withContext(Dispatchers.Main) { tvOutput.text = msg }
+        withContext(Dispatchers.Main) {
+            tvOutput.text = msg
+            tvPistonBoard.text = "🟢 المكبس 1: FFmpeg Pre-Amp  | نشط\n🟢 المكبس 2: UVR-MDX-NET     | ${if (swUvr.isChecked) "يعمل" else "معطل"}\n🟢 المكبس 3: GTCRN Denoiser  | ${if (swGtcrn.isChecked) "يعمل" else "معطل"}\n🟢 المكبس 4: Pyannote Diar   | ${if (swDiar.isChecked) "يعمل" else "معطل"}\n🟡 المكبس 5: Multi-ASR       | $msg"
+            if (msg.contains("اكتملت")) {
+                progressEngine.progress = 100
+                findViewById<Button>(R.id.btnViewMergedSrt).isEnabled = true
+                findViewById<Button>(R.id.btnShareResults).isEnabled = true
+            } else if (progressEngine.progress < 90) progressEngine.progress += 12
+        }
     }
 }

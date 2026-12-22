@@ -1,19 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="12dp">
-    <TextView android:id="@+id/tvModelsStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="#0F172A" android:padding="10dp" android:text="جاري فحص مصفوفة النماذج..."
-        android:textColor="#38BDF8" android:textSize="11.5sp" />
-    <Button android:id="@+id/btnPickAudio" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:text="1. اختيار التسجيل الصوتي (AMR / M4A / MP3 / WAV)" />
-    <Button android:id="@+id/btnProcess" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" android:enabled="false"
-        android:text="2. بدء المعالجة المتتابعة (Dual-UVR + GTCRN + 30s/5s + SRT)" />
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:layout_marginTop="8dp" android:background="#F8FAFC" android:padding="8dp">
-        <TextView android:id="@+id/tvOutput" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="جاهز لمعالجة التسجيلات الصعبة على Tab A7..." android:textColor="#0F172A"
-            android:textIsSelectable="true" android:textSize="12.5sp" />
-    </ScrollView>
-</LinearLayout>
+<ScrollView xmlns:android="http://android.com"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#070B14"
+    android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#101829" android:orientation="vertical" android:padding="12dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="⚡ MEGATRANSCRIPT EG • GLASS ENGINE v6.0" android:textColor="#00F5D4" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvSystemTelemetry" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Tab A7 (2020) • Android 12 • 3GB RAM Guard" android:textColor="#94A3B8" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="#0D1424" android:orientation="vertical" android:padding="10dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🔧 التحكم في النماذج (اختر 1 إلى 4 نماذج):" android:textColor="#FBBF24" android:textSize="12sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+                <Button android:id="@+id/btnPreset1" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:backgroundTint="#1E293B" android:text="1 نموذج" android:textColor="#00F5D4" android:textSize="10sp" />
+                <Button android:id="@+id/btnPreset2" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:backgroundTint="#1E293B" android:text="2 نموذجان" android:textColor="#00F5D4" android:textSize="10sp" />
+                <Button android:id="@+id/btnPreset3" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:backgroundTint="#1E293B" android:text="3 نماذج" android:textColor="#00F5D4" android:textSize="10sp" />
+                <Button android:id="@+id/btnPreset4" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:backgroundTint="#1E293B" android:text="4 الكل" android:textColor="#FBBF24" android:textSize="10sp" />
+            </LinearLayout>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/swModel1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:checked="true" android:text="1. Lemura Arabic ASR Lite" android:textColor="#E2E8F0" android:textSize="12sp" />
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/swModel2" android:layout_width="match_parent" android:layout_height="wrap_content" android:checked="true" android:text="2. EgypTalk-ASR-v2 INT8" android:textColor="#E2E8F0" android:textSize="12sp" />
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/swModel3" android:layout_width="match_parent" android:layout_height="wrap_content" android:checked="false" android:text="3. Arabic FastConformer INT8" android:textColor="#E2E8F0" android:textSize="12sp" />
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/swModel4" android:layout_width="match_parent" android:layout_height="wrap_content" android:checked="false" android:text="4. Whisper Arabic INT8" android:textColor="#E2E8F0" android:textSize="12sp" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="5dp" android:background="#1E293B" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <androidx.appcompat.widget.SwitchCompat android:id="@+id/swUvr" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:checked="true" android:text="عزل UVR" android:textColor="#38BDF8" android:textSize="11sp" />
+                <androidx.appcompat.widget.SwitchCompat android:id="@+id/swGtcrn" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:checked="true" android:text="تنقية GTCRN" android:textColor="#38BDF8" android:textSize="11sp" />
+                <androidx.appcompat.widget.SwitchCompat android:id="@+id/swDiar" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:checked="true" android:text="فصل متحدثين" android:textColor="#38BDF8" android:textSize="11sp" />
+            </LinearLayout>
+            <TextView android:id="@+id/tvModelsStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:background="#070B14" android:padding="8dp" android:text="جاري فحص المسارات..." android:textColor="#A7F3D0" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+            <Button android:id="@+id/btnPickAudio" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:backgroundTint="#0284C7" android:text="📂 اختيار ملف صوتي" android:textColor="#FFFFFF" android:textStyle="bold" />
+            <Button android:id="@+id/btnProcess" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:backgroundTint="#059669" android:enabled="false" android:text="🚀 تشغيل المحرك" android:textColor="#FFFFFF" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="#101829" android:orientation="vertical" android:padding="10dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🔬 غرفة المحرك الشفافة (حركة البساتم الحية):" android:textColor="#00F5D4" android:textSize="12sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/progressEngine" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="6dp" android:max="100" android:progress="0" android:progressTint="#00F5D4" />
+            <TextView android:id="@+id/tvPistonBoard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="#070B14" android:fontFamily="monospace" android:padding="8dp" android:text="⚪ المكبس 1: FFmpeg Pre-Amp | جاهز
+⚪ المكبس 2: UVR-MDX-NET    | جاهز
+⚪ المكبس 3: GTCRN Denoiser | جاهز
+⚪ المكبس 4: Pyannote Diar  | جاهز
+⚪ المكبس 5: Multi-ASR      | جاهز
+⚪ المكبس 6: SRT/WAV Merger | جاهز" android:textColor="#E2E8F0" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+            <Button android:id="@+id/btnViewMergedSrt" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:backgroundTint="#334155" android:enabled="false" android:text="📄 عرض التفريغ الموحد" android:textColor="#FBBF24" android:textSize="11sp" />
+            <Button android:id="@+id/btnShareResults" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:backgroundTint="#334155" android:enabled="false" android:text="📤 مشاركة النتيجة" android:textColor="#00F5D4" android:textSize="11sp" />
+        </LinearLayout>
+        <TextView android:id="@+id/tvOutput" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="#0D1424" android:padding="10dp" android:text="بانتظار اختيار ملف صوتي..." android:textColor="#F8FAFC" android:textIsSelectable="true" android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
