@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp">
+    <TextView android:id="@+id/tvModelsStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="#0F172A" android:padding="10dp" android:text="جاري فحص مصفوفة النماذج..."
+        android:textColor="#38BDF8" android:textSize="11.5sp" />
+    <Button android:id="@+id/btnPickAudio" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:text="1. اختيار التسجيل الصوتي (AMR / M4A / MP3 / WAV)" />
+    <Button android:id="@+id/btnProcess" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:enabled="false"
+        android:text="2. بدء المعالجة المتتابعة (Dual-UVR + GTCRN + 30s/5s + SRT)" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:layout_marginTop="8dp" android:background="#F8FAFC" android:padding="8dp">
+        <TextView android:id="@+id/tvOutput" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="جاهز لمعالجة التسجيلات الصعبة على Tab A7..." android:textColor="#0F172A"
+            android:textIsSelectable="true" android:textSize="12.5sp" />
+    </ScrollView>
+</LinearLayout>
